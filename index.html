@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Inside My Head · for Hidaya</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Great+Vibes&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; background: #05020c; }
+  body { color: #fff; font-family: "Cormorant Garamond", Georgia, serif; text-align: center; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  canvas.gl { position: fixed; inset: 0; display: block; touch-action: none; }
+  .screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 26px; transition: opacity 1.4s, visibility 1.4s; z-index: 2; }
+  .off { opacity: 0; visibility: hidden; }
+  h1 { font-family: "Great Vibes", cursive; font-weight: 400; font-size: clamp(3rem, 13vw, 5rem); line-height: 1.1; text-shadow: 0 0 30px #ff4f8b; }
+  .screen p { font-size: 1.3rem; line-height: 1.55; max-width: 440px; margin-top: 14px; }
+  button { font: 600 1.2rem "Cormorant Garamond", Georgia, serif; color: #fff; cursor: pointer; margin-top: 28px; padding: 14px 34px; border-radius: 50px; border: 1px solid rgba(255,255,255,.55); background: rgba(255,255,255,.1); box-shadow: 0 0 30px rgba(255,79,139,.55), inset 0 0 18px rgba(255,255,255,.12); backdrop-filter: blur(6px); }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  #start { background: radial-gradient(circle, rgba(20,4,30,.7), rgba(5,2,12,.92)); }
+  #caption { position: fixed; z-index: 1; left: 18px; right: 18px; top: 40%; margin: auto; max-width: 480px; font-size: clamp(1.6rem, 6.4vw, 2.2rem); font-style: italic; line-height: 1.4; text-shadow: 0 0 14px #000, 0 0 30px #000; pointer-events: none; transition: opacity .5s; }
+  #hud { position: fixed; z-index: 1; left: 0; right: 0; bottom: calc(26px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+  #ring { width: 96px; height: 96px; transform: rotate(-90deg); filter: drop-shadow(0 0 8px #ff6f9c); }
+  #ring circle { fill: none; stroke-width: 4; }
+  #heart { position: absolute; top: 30px; width: 36px; height: 36px; }
+  #heart svg { width: 100%; height: 100%; fill: none; stroke: #fff; stroke-width: 1.6; transition: fill .4s, filter .4s; }
+  #heart.on svg { fill: #ff8fb1; stroke: #ffd3e0; filter: drop-shadow(0 0 8px #ff6f9c); animation: pulse .9s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform: scale(1.12); } }
+  .ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: -4px; }
+  .note { display: flex; align-items: center; gap: 8px; font-size: 1rem !important; opacity: .7; }
+  #stats { position: fixed; z-index: 1; top: 16px; left: 16px; text-align: left; font-size: .8rem; letter-spacing: .18em; text-transform: uppercase; line-height: 1.9; opacity: .75; transition: opacity 1.2s; pointer-events: none; }
+  #stats b { font-weight: 600; letter-spacing: .05em; font-size: 1rem; color: #ffb8cc; }
+  .divider { display: flex; align-items: center; gap: 12px; margin-top: 16px; color: #ff8fb1; }
+  .divider::before, .divider::after { content: ""; width: 60px; height: 1px; background: linear-gradient(90deg, transparent, #ff8fb1, transparent); }
+  .divider svg { width: 16px; height: 16px; fill: currentColor; }
+  #hint { font-size: 1.15rem; margin-top: 8px; letter-spacing: .04em; }
+  #end { justify-content: flex-end; overflow-y: auto; padding-bottom: calc(34px + env(safe-area-inset-bottom)); background: linear-gradient(transparent 38%, rgba(8,2,18,.9) 66%); }
+  #end h1 { font-size: clamp(2.4rem, 10vw, 3.6rem); margin-top: auto; }
+  #end p { font-size: 1.18rem; margin-top: 9px; }
+  #end button { margin-top: 16px; }
+  #thoughts { position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+  .th { position: absolute; max-width: 46vw; font-size: clamp(1.3rem, 5.2vw, 2rem); font-style: italic; font-weight: 600; line-height: 1.2;
+        transform: translate(-50%, -50%); animation: think 5.2s cubic-bezier(.3,.6,.4,1) forwards; }
+  .th.bad { color: #ffdbe4; text-shadow: 0 0 6px #000, 0 0 18px rgba(255,40,90,.75); }
+  .th.good { color: #fff1dc; text-shadow: 0 0 6px #000, 0 0 18px rgba(255,170,90,.8); }
+  @keyframes think {
+    0%   { opacity: 0; filter: blur(10px); transform: translate(-50%, -50%) scale(.55); }
+    16%  { opacity: 1; filter: blur(0);    transform: translate(-50%, -50%) scale(1); }
+    74%  { opacity: 1; filter: blur(0);    transform: translate(-50%, -54%) scale(1.08); }
+    100% { opacity: 0; filter: blur(8px);  transform: translate(-50%, -60%) scale(1.5); }
+  }
+  #mute { position: fixed; z-index: 3; top: 12px; right: 12px; margin: 0; padding: 0; width: 44px; height: 44px; display: grid; place-items: center; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+
+<div id="thoughts"></div>
+<div id="stats" class="off"><div>overthinking <b id="ot">100%</b></div><div>heart <b id="bpm">118</b> bpm</div><div>her distance <b id="dist">far</b></div></div>
+<div id="caption" aria-live="polite"></div>
+
+<div id="hud" class="screen-hud off">
+  <svg id="ring" viewBox="0 0 96 96">
+    <circle cx="48" cy="48" r="42" stroke="rgba(255,255,255,.2)"/>
+    <circle id="fill" cx="48" cy="48" r="42" stroke="#ff8fb1" stroke-dasharray="264" stroke-dashoffset="264" stroke-linecap="round"/>
+  </svg>
+  <div id="heart"><svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>
+  <div id="hint">Hold me, like when you hug me</div>
+</div>
+
+<div class="screen" id="start">
+  <h1>Inside My Head</h1>
+  <p>Hidaya, come and see what happens in here when the overthinking starts.</p>
+  <p>Only you can make it quiet.</p>
+  <p>When you see the heart, press and hold it. That's you hugging me, kissing me, being close to me.</p>
+  <button id="enter">Enter my mind</button>
+  <p class="note"><svg class="ic" viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>best with headphones</p>
+</div>
+
+<div class="screen off" id="end">
+  <h1>You are my calm</h1>
+  <p>Forgive me for the dark thoughts. I don't choose them, and I can't always stop them.</p>
+  <p>Be patient with me, not upset. And when you're out, if you feel like it, send me a little hello from where you are.</p>
+  <p>I never want to hurt you. I'll keep working on this, so my fear never becomes your cage.</p>
+  <div class="divider"><svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>
+  <p>I love you. — Ayman</p>
+  <button id="again">Feel it again</button>
+</div>
+
+<button id="mute" hidden aria-label="Sound"><svg class="ic" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg></button>
+
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const $ = id => document.getElementById(id);
+const { lerp, clamp, smoothstep } = THREE.MathUtils;
+const rand = (a, b) => a + Math.random() * (b - a);
+
+const renderer = new THREE.WebGLRenderer({ powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+renderer.domElement.className = 'gl';
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const BAD_BG = new THREE.Color(0x07010d), CALM_BG = new THREE.Color(0x1d0a22);
+scene.background = BAD_BG.clone();
+const camera = new THREE.PerspectiveCamera(70, 1, .1, 300);
+
+/* ---------- particles: storm tunnel -> heart + her name ---------- */
+const N = 9000, DEPTH = 130;
+const tunnel = new Float32Array(N * 3), target = new Float32Array(N * 3), seed = new Float32Array(N);
+for (let i = 0; i < N; i++) {
+  const a = rand(0, Math.PI * 2), r = 5 + Math.pow(Math.random(), 1.8) * 16;
+  tunnel.set([Math.cos(a) * r, Math.sin(a) * r, rand(0, DEPTH)], i * 3);
+  seed[i] = Math.random();
+}
+
+function namePoints() {
+  const c = document.createElement('canvas');
+  c.width = 600; c.height = 220;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.font = '150px "Great Vibes", cursive';
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff';
+  g.fillText('Hidaya', 300, 110);
+  const d = g.getImageData(0, 0, 600, 220).data, out = [];
+  for (let y = 0; y < 220; y += 2) for (let x = 0; x < 600; x += 2) if (d[(y * 600 + x) * 4 + 3] > 128) out.push([(x - 300) / 32, (110 - y) / 32]);
+  return out;
+}
+
+const geo = new THREE.BufferGeometry();
+geo.setAttribute('position', new THREE.BufferAttribute(tunnel, 3));
+geo.setAttribute('target', new THREE.BufferAttribute(target, 3));
+geo.setAttribute('seed', new THREE.BufferAttribute(seed, 1));
+
+function buildTargets() {
+  const name = namePoints();
+  for (let i = 0; i < N; i++) {
+    let x, y, z = rand(-.5, .5);
+    if (i % 3 === 0 && name.length) {
+      const p = name[(Math.random() * name.length) | 0];
+      x = p[0] + rand(-.04, .04); y = p[1] - 1.2; z *= .3;
+    } else {
+      const t = rand(0, Math.PI * 2), k = Math.random() < .7 ? rand(.96, 1.04) : rand(1.05, 1.3);
+      x = 16 * Math.sin(t) ** 3 * .5 * k;
+      y = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * .5 * k;
+      z *= 2.5;
+    }
+    target.set([x, y, z], i * 3);
+  }
+  geo.attributes.target.needsUpdate = true;
+}
+
+const uniforms = { uTime: { value: 0 }, uTravel: { value: 0 }, uCalm: { value: 0 }, uForm: { value: 0 }, uFit: { value: 1 }, uBeat: { value: 0 }, uPixel: { value: renderer.getPixelRatio() } };
+const particles = new THREE.Points(geo, new THREE.ShaderMaterial({
+  uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: `
+    attribute vec3 target; attribute float seed;
+    uniform float uTime, uTravel, uCalm, uForm, uFit, uBeat, uPixel;
+    varying vec3 vColor; varying float vAlpha;
+    void main() {
+      float z = mod(position.z + uTravel * (.7 + seed * .6), ${DEPTH}.0) - ${DEPTH - 8}.0;
+      float tw = (1.0 - uCalm) * sin(z * .05 + uTime * .5) * .5 + uTime * .08;
+      mat2 rot = mat2(cos(tw), sin(tw), -sin(tw), cos(tw));
+      vec3 p = vec3(rot * position.xy, z);
+      p.xy += (1.0 - uCalm) * .18 * vec2(sin(uTime * 9.0 + seed * 90.0), cos(uTime * 8.0 + seed * 70.0));
+      float f = clamp(uForm * 1.6 - seed * .6, 0.0, 1.0);
+      f = f * f * (3.0 - 2.0 * f);
+      vec3 q = target * uFit * (1.0 + uBeat * .06);
+      q += .12 * vec3(sin(uTime * 2.0 + seed * 50.0), cos(uTime * 1.7 + seed * 40.0), 0.0);
+      q += vec3(0.0, 6.0, -30.0);
+      p = mix(p, q, f);
+      vec3 storm = mix(vec3(.55, .08, .75), vec3(.95, .08, .2), seed);
+      vec3 warm = mix(vec3(1.0, .25, .5), vec3(1.0, .72, .4), seed);
+      vColor = mix(storm, warm, uCalm);
+      vAlpha = mix(smoothstep(-${DEPTH - 8}.0, -70.0, z), .62 * (.65 + .35 * sin(uTime * 2.6 + seed * 60.0)), f);
+      vec4 mv = modelViewMatrix * vec4(p, 1.0);
+      gl_PointSize = min(uPixel * mix(1.0 + seed * 2.4, .8 + seed, f) * 62.0 / -mv.z, 26.0 * uPixel);
+      gl_Position = projectionMatrix * mv;
+    }`,
+  fragmentShader: `
+    varying vec3 vColor; varying float vAlpha;
+    void main() {
+      float d = length(gl_PointCoord - .5);
+      float a = smoothstep(.5, 0.0, d);
+      gl_FragColor = vec4(vColor, a * a * vAlpha * .85);
+    }`
+}));
+particles.frustumCulled = false;
+scene.add(particles);
+
+/* ---------- firing nerves ---------- */
+const nervePos = [];
+for (let n = 0; n < 70; n++) {
+  const a = rand(0, Math.PI * 2), r = rand(8, 17), z = rand(0, DEPTH);
+  let p = [Math.cos(a) * r, Math.sin(a) * r, z];
+  for (let s = 0; s < 7; s++) {
+    const q = [p[0] + rand(-2, 2), p[1] + rand(-2, 2), p[2] + rand(1, 3)];
+    nervePos.push(...p, ...q); p = q;
+  }
+}
+const nerveGeo = new THREE.BufferGeometry();
+nerveGeo.setAttribute('position', new THREE.Float32BufferAttribute(nervePos, 3));
+const nerveMat = new THREE.LineBasicMaterial({ color: 0x8a35ff, transparent: true, opacity: .4, blending: THREE.AdditiveBlending, depthWrite: false });
+const nerves = [0, 1].map(() => { const l = new THREE.LineSegments(nerveGeo, nerveMat); l.frustumCulled = false; scene.add(l); return l; });
+
+/* ---------- nebula, her light, bokeh ---------- */
+function softTex(stops) {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d'), k = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  stops.forEach(s => k.addColorStop(...s)); g.fillStyle = k; g.fillRect(0, 0, 256, 256);
+  return new THREE.CanvasTexture(c);
+}
+const puff = softTex([[0, 'rgba(255,255,255,.6)'], [.35, 'rgba(255,255,255,.2)'], [1, 'rgba(255,255,255,0)']]);
+const dot = softTex([[0, 'rgba(255,255,255,1)'], [.25, 'rgba(255,255,255,.45)'], [1, 'rgba(255,255,255,0)']]);
+const additive = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
+const nebula = Array.from({ length: 18 }, (_, i) => {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puff, ...additive, opacity: 0 }));
+  const a = rand(0, Math.PI * 2), r = rand(5, 13);
+  s.userData = { x: Math.cos(a) * r, y: Math.sin(a) * r, z: -i * 7, hue: Math.random(), spin: rand(-.12, .12) };
+  s.scale.setScalar(rand(18, 30));
+  scene.add(s);
+  return s;
+});
+const NEB = [[new THREE.Color(0x3d0f66), new THREE.Color(0x66102c)], [new THREE.Color(0x7a2a5c), new THREE.Color(0x8a5230)]];
+const tmpA = new THREE.Color(), tmpB = new THREE.Color();
+const herLight = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: 0xffb8cc, ...additive }));
+herLight.position.set(0, 0, -112);
+scene.add(herLight);
+const bokehPos = new Float32Array(260 * 3);
+for (let i = 0; i < 260; i++) bokehPos.set([rand(-7, 7), rand(-11, 11), rand(-16, -3)], i * 3);
+const bokehGeo = new THREE.BufferGeometry();
+bokehGeo.setAttribute('position', new THREE.BufferAttribute(bokehPos, 3));
+const bokeh = new THREE.Points(bokehGeo, new THREE.PointsMaterial({ map: dot, size: .55, color: 0xff9ec4, opacity: .22, ...additive }));
+scene.add(bokeh);
+
+/* ---------- synapse sparks travelling along the nerves ---------- */
+const SEGS = nervePos.length / 6, SP = 70, sparkPos = new Float32Array(SP * 3);
+const sparks = Array.from({ length: SP }, () => ({ s: (Math.random() * SEGS) | 0, k: Math.random(), v: rand(1.5, 4) }));
+const sparkGeo = new THREE.BufferGeometry();
+sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
+const sparkMat = new THREE.PointsMaterial({ map: dot, size: 1.3, color: 0xe0b0ff, ...additive });
+const sparkPts = [0, 1].map(() => { const p = new THREE.Points(sparkGeo, sparkMat); p.frustumCulled = false; scene.add(p); return p; });
+
+/* ---------- heartbeat ripples ---------- */
+const ringGeo = new THREE.RingGeometry(.97, 1, 128);
+const rings = Array.from({ length: 6 }, () => {
+  const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xff7aa8, ...additive, opacity: 0, side: THREE.DoubleSide }));
+  m.position.z = -48; m.userData.age = 9; scene.add(m); return m;
+});
+let ringI = 0, lastBeat = -9;
+
+/* ---------- speed streaks ---------- */
+const STK = 170, stkPos = new Float32Array(STK * 6);
+const streaks = Array.from({ length: STK }, () => { const a = rand(0, Math.PI * 2), r = rand(3, 13); return { x: Math.cos(a) * r, y: Math.sin(a) * r, z: rand(-120, 0) }; });
+const stkGeo = new THREE.BufferGeometry();
+stkGeo.setAttribute('position', new THREE.BufferAttribute(stkPos, 3));
+const stkMat = new THREE.LineBasicMaterial({ color: 0xffc0e0, ...additive, opacity: 0 });
+const stkLines = new THREE.LineSegments(stkGeo, stkMat);
+stkLines.frustumCulled = false; scene.add(stkLines);
+
+/* ---------- embers rising around her heart ---------- */
+const EM = 240, emPos = new Float32Array(EM * 3);
+const embers = Array.from({ length: EM }, () => ({ x: rand(-15, 15), y: rand(-14, 20), z: rand(-48, -16), v: rand(.3, 1.1), p: rand(0, 6) }));
+const emGeo = new THREE.BufferGeometry();
+emGeo.setAttribute('position', new THREE.BufferAttribute(emPos, 3));
+const emMat = new THREE.PointsMaterial({ map: dot, size: .4, color: 0xffc88f, ...additive, opacity: 0 });
+const emPts = new THREE.Points(emGeo, emMat);
+emPts.frustumCulled = false; scene.add(emPts);
+
+/* ---------- thoughts flying past ---------- */
+const bad = ["Where is she?", "What if she loves the new guy?", "Why no reply?", "What if she stops loving me?", "Did she change?", "What if I do something dumb?", "What if she leaves?", "Am I enough?", "Who is she with?", "Is she bored of me?", "Did I say something wrong?", "Does she still love me?"];
+const sweet = ["She is here", "She chose you, not him", "She's just busy", "Her love doesn't switch off", "Breathe", "Even if you mess up, she stays", "You are enough", "She cares", "It's okay", "Trust her", "She'll tell you", "She loves you"];
+
+const slots = [[27, 17], [72, 26], [30, 63], [70, 73], [50, 85]];
+let slot = 0, nextThought = 0, badI = 0, goodI = 0;
+function think(c) {
+  const good = Math.random() < c * 1.15 - .1;
+  const d = document.createElement('div');
+  d.className = 'th ' + (good ? 'good' : 'bad');
+  d.textContent = good ? sweet[goodI++ % sweet.length] : bad[badI++ % bad.length];
+  const [x, y] = slots[slot++ % slots.length];
+  d.style.left = x + rand(-4, 4) + '%'; d.style.top = y + rand(-3, 3) + '%';
+  $('thoughts').append(d);
+  setTimeout(() => d.remove(), 5400);
+}
+function buildThoughts() {}
+
+/* ---------- post processing ---------- */
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .5, .45, .3);
+composer.addPass(bloom);
+const mind = new ShaderPass({
+  uniforms: { tDiffuse: { value: null }, uNoise: { value: 1 }, uTime: { value: 0 } },
+  vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `
+    uniform sampler2D tDiffuse; uniform float uNoise, uTime; varying vec2 vUv;
+    float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+    void main() {
+      vec2 uv = vUv, c = uv - .5;
+      float band = step(.985, h(vec2(floor(uv.y * 28.0), floor(uTime * 7.0))));
+      uv.x += band * uNoise * .006;
+      vec2 off = c * uNoise * .012;
+      vec3 col = vec3(texture2D(tDiffuse, uv + off).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv - off).b);
+      col *= 1.0 - dot(c, c) * (.8 + uNoise * .8);
+      col += (h(uv + fract(uTime)) - .5) * .02 * uNoise;
+      gl_FragColor = vec4(col, 1.0);
+    }`
+});
+composer.addPass(mind);
+composer.addPass(new OutputPass());
+
+function resize() {
+  renderer.setSize(innerWidth, innerHeight);
+  composer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  uniforms.uFit.value = clamp(camera.aspect * 1.6, .75, 1.1);
+}
+addEventListener('resize', resize);
+resize();
+
+/* ---------- sound: static + heartbeat -> warm chords ---------- */
+let audio, master, noiseGain, nextBeat = 0, nextChord = 0, chordNo = 0, muted = false;
+function initAudio() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  audio = new AC();
+  master = audio.createGain(); master.connect(audio.destination);
+  const buf = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate), d = buf.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < d.length; i++) { last = (last + .02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3.5; }
+  const src = audio.createBufferSource(); src.buffer = buf; src.loop = true;
+  noiseGain = audio.createGain(); noiseGain.gain.value = 0;
+  src.connect(noiseGain).connect(master); src.start();
+  $('mute').hidden = false;
+}
+function note(freq, when, len, vol, endFreq) {
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + when;
+  o.frequency.setValueAtTime(freq, t);
+  if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, t + len);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vol, t + Math.min(.4, len / 6));
+  g.gain.exponentialRampToValueAtTime(.0001, t + len);
+  o.connect(g).connect(master); o.start(t); o.stop(t + len);
+}
+const chords = [[261.6, 329.6, 392, 493.9], [220, 261.6, 329.6, 392], [174.6, 220, 261.6, 329.6], [196, 246.9, 293.7, 392]];
+let beatAt = -9;
+function sound(t, c) {
+  if (t > nextBeat) {
+    nextBeat = t + lerp(.48, 1.05, c); beatAt = t;
+    if (audio) { note(90, 0, .22, .5, 40); note(75, .17, .2, .32, 38); }
+  }
+  if (!audio) return;
+  noiseGain.gain.value = (1 - c) * .22;
+  if (c > .15 && t > nextChord) {
+    nextChord = t + 4.2;
+    chords[chordNo++ % 4].forEach((f, i) => { note(f, i * .4, 4, .06 * c); note(f * 2, 2 + i * .35, 1.8, .025 * c); });
+  }
+}
+
+/* ---------- story ---------- */
+const story = [
+  [0, "This is my mind when you're far."],
+  [.12, "I'm sorry for these thoughts. I hate them too."],
+  [.32, "It isn't that I don't trust you."],
+  [.52, "I'm just terrified of losing someone so precious."],
+  [.72, "Stay… it's getting quieter."],
+  [.9, "That's what you do to me."]
+];
+const closeness = ["This is you hugging me…", "This is you kissing me…", "This is you close to me…", "This is your hand in mine…", "Don't let go…"];
+let started = false, holding = false, done = 0, calm = 0, shown = -1, travel = 0, ended = false;
+const look = { x: 0, y: 0 };
+
+function say(text) {
+  const el = $('caption');
+  el.style.opacity = 0;
+  setTimeout(() => { el.textContent = text; el.style.opacity = 1; }, 450);
+}
+
+$('enter').onclick = async () => {
+  initAudio();
+  $('enter').disabled = true;
+  try { await Promise.race([document.fonts.load('150px "Great Vibes"').then(() => document.fonts.load('italic 600 62px "Cormorant Garamond"')), new Promise(ok => setTimeout(ok, 2500))]); } catch {}
+  buildTargets(); buildThoughts();
+  started = true;
+  $('start').classList.add('off'); $('hud').classList.remove('off'); $('stats').classList.remove('off');
+};
+$('again').onclick = () => location.reload();
+$('mute').onclick = () => { muted = !muted; master.gain.value = muted ? 0 : 1; $('mute').innerHTML = muted ? '<svg class="ic" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M23 9l-6 6M17 9l6 6"/></svg>' : '<svg class="ic" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>'; };
+
+const el = renderer.domElement;
+el.addEventListener('pointerdown', e => { holding = true; el.setPointerCapture(e.pointerId); });
+['pointerup', 'pointercancel'].forEach(n => el.addEventListener(n, () => holding = false));
+el.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('pointermove', e => { look.x = e.clientX / innerWidth - .5; look.y = e.clientY / innerHeight - .5; });
+addEventListener('keydown', e => { if (e.code === 'Space') holding = true; });
+addEventListener('keyup', e => { if (e.code === 'Space') holding = false; });
+
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
+  if (started) {
+    if (!done) {
+      calm = clamp(calm + dt * (holding ? 1 / 16 : -1 / 3.5), 0, 1);
+      if (calm >= 1) { done = t; $('hud').classList.add('off'); $('stats').classList.add('off'); say(''); }
+      else {
+        let k = 0; story.forEach((s, i) => { if (calm >= s[0]) k = i; });
+        if (k !== shown) { shown = k; say(story[k][1]); }
+        $('fill').style.strokeDashoffset = 264 * (1 - calm);
+        $('hint').textContent = holding ? closeness[Math.floor(t / 3) % closeness.length] : calm > .02 ? 'You let go… the thoughts are coming back' : 'Hold me, like when you hug me';
+        $('heart').classList.toggle('on', holding);
+        $('ot').textContent = Math.round((1 - calm) * 100) + '%';
+        $('bpm').textContent = Math.round(lerp(118, 64, smoothstep(calm, 0, 1)));
+        $('dist').textContent = calm < .3 ? 'far' : calm < .7 ? 'closer' : 'right here';
+      }
+    }
+    sound(t, calm);
+    if (done && t - done > 7 && !ended) { ended = true; $('end').classList.remove('off'); }
+  }
+  const c = smoothstep(calm, 0, 1), chaos = 1 - c, form = done ? clamp((t - done) / 4.5, 0, 1) : 0;
+  const beat = Math.exp(-(t - beatAt) * 7);
+  const speed = lerp(22, 3, c) * (holding ? .75 : 1);
+  travel += dt * speed;
+  Object.assign(uniforms.uTime, { value: t });
+  uniforms.uTravel.value = travel; uniforms.uCalm.value = c; uniforms.uForm.value = form; uniforms.uBeat.value = beat;
+  scene.background.lerpColors(BAD_BG, CALM_BG, c);
+
+  if (started && !done && t > nextThought) { nextThought = t + lerp(1.5, 2.6, c); think(c); }
+  if (form) $('thoughts').style.opacity = 1 - form;
+
+  nerves.forEach((n, i) => { n.position.z = (travel * .8 + i * DEPTH) % (DEPTH * 2) - DEPTH * 1.9 + 8; });
+  nerveMat.color.setHSL(lerp(.76, .95, c), 1, .6);
+  nerveMat.opacity = (.12 + beat * .25 * chaos) * (1 - form);
+
+  nebula.forEach(n => {
+    const u = n.userData;
+    u.z += dt * speed * .3;
+    if (u.z > -3) u.z -= 126;
+    n.position.set(u.x, u.y, u.z);
+    n.material.rotation += u.spin * dt;
+    n.material.color.copy(tmpA.lerpColors(NEB[0][0], NEB[0][1], u.hue)).lerp(tmpB.lerpColors(NEB[1][0], NEB[1][1], u.hue), c);
+    n.material.opacity = smoothstep(u.z, -125, -85) * (1 - smoothstep(u.z, -16, -4)) * lerp(.28, .4, c) * (1 - form * .7);
+  });
+  herLight.scale.setScalar(lerp(5, 46, c) * (1 + beat * .08));
+  herLight.material.opacity = lerp(.12, .85, c) * (1 - form);
+  bokeh.rotation.z = t * .02;
+  bokeh.position.y = Math.sin(t * .3) * .6;
+  bokeh.material.color.setHSL(lerp(.85, .96, c), .9, .7);
+
+  sparks.forEach((p, i) => {
+    p.k += dt * p.v * lerp(1.8, .6, c);
+    if (p.k > 1) { p.k = 0; p.s = p.s % 7 < 6 ? p.s + 1 : (Math.random() * SEGS) | 0; }
+    const o = p.s * 6;
+    for (let j = 0; j < 3; j++) sparkPos[i * 3 + j] = lerp(nervePos[o + j], nervePos[o + 3 + j], p.k);
+  });
+  sparkGeo.attributes.position.needsUpdate = true;
+  sparkPts.forEach((p, i) => p.position.z = nerves[i].position.z);
+  sparkMat.color.setHSL(lerp(.78, .93, c), 1, .75);
+  sparkMat.opacity = lerp(.9, .5, c) * (1 - form);
+
+  if (started && beatAt !== lastBeat) { lastBeat = beatAt; rings[ringI++ % rings.length].userData.age = 0; }
+  rings.forEach(r => {
+    const a = r.userData.age += dt;
+    r.scale.setScalar(1.5 + a * lerp(18, 8, c));
+    r.material.opacity = Math.max(0, 1 - a / 2.4) * lerp(.12, .42, c) * (1 - form);
+    r.material.color.setHSL(lerp(.97, .93, c), .9, .65);
+  });
+
+  const len = speed * .14;
+  streaks.forEach((k, i) => {
+    k.z += dt * speed * 1.4;
+    if (k.z > 2) k.z -= 122;
+    stkPos.set([k.x, k.y, k.z, k.x, k.y, k.z - len], i * 6);
+  });
+  stkGeo.attributes.position.needsUpdate = true;
+  stkMat.opacity = chaos * .3 * (1 - form);
+
+  embers.forEach((e, i) => {
+    e.y += e.v * dt;
+    if (e.y > 20) e.y = -14;
+    emPos.set([e.x + Math.sin(t * .6 + e.p) * .6, e.y, e.z], i * 3);
+  });
+  emGeo.attributes.position.needsUpdate = true;
+  emMat.opacity = form * (.6 + Math.sin(t * 2) * .15);
+
+  const shake = chaos * chaos * (.07 + beat * .12);
+  const free = 1 - form;
+  const ang = Math.sin((t - done) * .22) * .42 * smoothstep(form, 0, 1);
+  camera.position.set(Math.sin(ang) * 30 + look.x * 2.5 * free + rand(-shake, shake), -look.y * 2.5 * free + rand(-shake, shake), 30 * Math.cos(ang) - 30);
+  camera.rotation.set(0, ang, Math.sin(t * .5) * .05 * chaos);
+
+  bloom.strength = lerp(.45, .55, c) + beat * lerp(.25, .1, c) - form * .2;
+  mind.uniforms.uNoise.value = chaos * (.6 + beat * .4);
+  mind.uniforms.uTime.value = t % 100;
+  composer.render();
+});
+</script>
+</body>
+</html>
